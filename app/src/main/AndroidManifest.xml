@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.codetab.editor"
-    android:versionCode="1"
-    android:versionName="1.0.0">
+    android:versionCode="2"
+    android:versionName="1.0.1">
 
     <uses-sdk
         android:minSdkVersion="26"
         android:targetSdkVersion="35" />
+
+    <!-- Required by some Android WebView builds for https:// virtual origin loading -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <supports-screens
         android:smallScreens="true"
@@ -23,7 +26,8 @@
         android:hardwareAccelerated="true"
         android:allowBackup="true"
         android:resizeableActivity="true"
-        android:supportsRtl="true">
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false">
 
         <activity
             android:name=".MainActivity"
