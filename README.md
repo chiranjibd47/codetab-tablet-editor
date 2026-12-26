@@ -3,9 +3,8 @@
 Offline, touch-optimized code editor powered by **Microsoft Monaco Editor 0.58.0** (the core editor extracted from `microsoft/vscode`, commit `c132f72`), wrapped in a lightweight zero-dependency Android APK.
 
 ## Install on Android Tablet
-1. Open the [**Releases**](../../releases/latest) page on your tablet.
-2. Download `CodeTab-tablet.apk` (~4.0 MB).
-3. Tap the downloaded APK and allow installing from your browser/Files app if prompted.
+1. Tap [**Download `CodeTab-tablet.apk`**](https://github.com/chiranjibd47/codetab-tablet-editor/raw/main/releases/CodeTab-tablet.apk) (~4.0 MB, Android 8.0+ / SDK 35, signed v2 + v3).
+2. Open the downloaded APK and allow installing from your browser/Files app if prompted.
 
 ## What's Inside
 - **Real VS Code Editor Engine (Offline):** Monaco Editor `0.58.0` bundled locally inside `app/src/main/assets/www/vs/` and served over a virtual HTTPS origin (`https://appassets.androidplatform.net`) in `MainActivity.java` so language Web Workers load offline without `file://` CORS issues.

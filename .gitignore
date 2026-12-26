@@ -2,5 +2,6 @@ build/
 *.keystore
 *.jks
 *.apk
+!releases/CodeTab-tablet.apk
 .DS_Store
 *.log
