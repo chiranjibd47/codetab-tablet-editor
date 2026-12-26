@@ -24,6 +24,7 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.ConsoleMessage;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
@@ -50,6 +51,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
@@ -85,7 +88,7 @@ public class MainActivity extends Activity {
             ));
 
             bootLabel = new TextView(this);
-            bootLabel.setText("Starting CodeTab v1.0.2...");
+            bootLabel.setText("Starting CodeTab v2.0.0...");
             bootLabel.setTextColor(Color.parseColor("#9DA0A6"));
             bootLabel.setTextSize(15);
             bootLabel.setGravity(Gravity.CENTER);
@@ -145,6 +148,12 @@ public class MainActivity extends Activity {
             settings.setLoadWithOverviewMode(false);
             settings.setMediaPlaybackRequiresUserGesture(true);
             settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+            settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+            try {
+                CookieManager cm = CookieManager.getInstance();
+                cm.setAcceptCookie(true);
+                cm.setAcceptThirdPartyCookies(webView, true);
+            } catch (Throwable ignored) {}
 
             webView.addJavascriptInterface(new CodeTabBridge(this), "AndroidBridge");
             webView.setWebChromeClient(new WebChromeClient() {
@@ -569,6 +578,52 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setSystemBarTheme(boolean isDark) {
             activity.runOnUiThread(() -> activity.applySystemBars(isDark));
+        }
+
+        @JavascriptInterface
+        public String remoteRequest(String method, String urlStr, String token, String bodyJson) {
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(urlStr);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod(method);
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(25000);
+                conn.setDoInput(true);
+                if (token != null && !token.isEmpty()) {
+                    conn.setRequestProperty("Authorization", "Bearer " + token);
+                }
+                if (bodyJson != null && !bodyJson.isEmpty()
+                        && ("POST".equals(method) || "PUT".equals(method) || "PATCH".equals(method))) {
+                    conn.setDoOutput(true);
+                    conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                    byte[] payload = bodyJson.getBytes(StandardCharsets.UTF_8);
+                    try (OutputStream out = conn.getOutputStream()) {
+                        out.write(payload);
+                        out.flush();
+                    }
+                }
+                int code = conn.getResponseCode();
+                InputStream is = (code >= 200 && code < 400) ? conn.getInputStream() : conn.getErrorStream();
+                String respBody = is != null ? readAllUtf8(is) : "";
+                JSONObject res = new JSONObject();
+                res.put("status", code);
+                res.put("body", respBody);
+                return res.toString();
+            } catch (Throwable t) {
+                try {
+                    JSONObject err = new JSONObject();
+                    err.put("status", 0);
+                    err.put("error", t.getMessage() != null ? t.getMessage() : t.toString());
+                    return err.toString();
+                } catch (Throwable ignored) {
+                    return "{\"status\":0,\"error\":\"request failed\"}";
+                }
+            } finally {
+                if (conn != null) {
+                    try { conn.disconnect(); } catch (Throwable ignored) {}
+                }
+            }
         }
     }
 

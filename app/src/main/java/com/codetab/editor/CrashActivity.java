@@ -41,7 +41,7 @@ public class CrashActivity extends Activity {
         box.setPadding(pad, pad * 2, pad, pad);
 
         TextView title = new TextView(this);
-        title.setText("CodeTab v1.0.2 — Crash Report");
+        title.setText("CodeTab v2.0.0 — Crash Report");
         title.setTextColor(Color.parseColor("#F85149"));
         title.setTextSize(18);
         title.setTypeface(Typeface.DEFAULT_BOLD);

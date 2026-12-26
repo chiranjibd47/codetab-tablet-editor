@@ -4,16 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#181818" />
-  <title>CodeTab — VS Code Engine for Tablet</title>
+  <title>CodeTab v2 — Remote Tablet IDE</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23007acc'/%3E%3Cpath d='M25 20L14 32l11 12 3-3-8-9 8-9zM39 20l-3 3 8 9-8 9 3 3 11-12z' fill='%23fff'/%3E%3Cpath d='M34 18l-6 28 3 1 6-28z' fill='%237dd3fc'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./vendor/xterm/xterm.css" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div id="app" class="app-shell">
-    <!-- Top Header / Titlebar -->
+    <!-- Top Header -->
     <header class="topbar">
       <div class="topbar-left">
-        <button id="btn-toggle-sidebar" class="icon-btn" aria-label="Toggle Explorer" title="Explorer (Ctrl+B)">
+        <button id="btn-toggle-sidebar" class="icon-btn" aria-label="Toggle Sidebar" title="Explorer (Ctrl+B)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
             <path d="M4 6h16M4 12h16M4 18h10" />
           </svg>
@@ -22,8 +23,8 @@
           <span class="brand-badge">CT</span>
           <span class="brand-title">CodeTab</span>
         </div>
-        <span class="divider-v"></span>
-        <span id="header-active-file" class="header-file">Welcome</span>
+        <span id="mode-pill" class="mode-pill local" title="Click to configure Remote Server">LOCAL</span>
+        <span id="header-active-file" class="header-file">index.html</span>
       </div>
 
       <div class="topbar-right">
@@ -33,16 +34,23 @@
             <path d="m20 20-3.5-3.5" />
           </svg>
         </button>
-        <button id="btn-run-preview" class="action-btn run-btn" aria-label="Run / Live Preview" title="Run / Live Preview">
+        <button id="btn-toggle-terminal" class="icon-btn" aria-label="Terminal" title="Toggle Terminal (Ctrl+`)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m6 8 4 4-4 4M12 16h6" />
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+          </svg>
+        </button>
+        <button id="btn-run-preview" class="action-btn run-btn" aria-label="Run / Preview" title="Run file or open Preview">
           <svg viewBox="0 0 24 24" fill="currentColor">
             <path d="M8 5.5v13l11-6.5-11-6.5Z" />
           </svg>
           <span class="btn-label">Run</span>
         </button>
-        <button id="btn-command-palette" class="icon-btn" aria-label="Commands" title="Command Palette (Ctrl+Shift+P)">
+        <button id="btn-command-palette" class="icon-btn" aria-label="Command Palette" title="Command Palette (Ctrl+Shift+P)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <path d="m6 9 4 3-4 3M13 16h5" />
-            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <circle cx="12" cy="12" r="2" />
+            <circle cx="19" cy="12" r="2" />
+            <circle cx="5" cy="12" r="2" />
           </svg>
         </button>
         <button id="btn-settings" class="icon-btn" aria-label="Settings" title="Editor Settings">
@@ -54,12 +62,11 @@
       </div>
     </header>
 
-    <!-- Main Workbench Body -->
+    <!-- Main Workbench -->
     <div class="workbench">
-      <!-- Backdrop for drawer mode on narrow/portrait tablets -->
       <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
 
-      <!-- Left Activity Bar + Sidebar -->
+      <!-- Activity Bar + Side Panels -->
       <aside id="sidebar" class="sidebar">
         <nav class="activity-bar" aria-label="Activity Bar">
           <button class="activity-btn active" data-panel="explorer" title="Explorer">
@@ -74,6 +81,21 @@
               <path d="m20 20-3.5-3.5" />
             </svg>
           </button>
+          <button class="activity-btn" data-panel="git" title="Source Control (Git)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="6" cy="6" r="2.5" />
+              <circle cx="18" cy="6" r="2.5" />
+              <circle cx="6" cy="18" r="2.5" />
+              <path d="M6 8.5v7M18 8.5c0 4-6 3.5-12 7" />
+            </svg>
+          </button>
+          <button class="activity-btn" data-panel="remote" title="Remote Linux Server">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="6" rx="2" />
+              <rect x="3" y="14" width="18" height="6" rx="2" />
+              <path d="M7 7h.01M7 17h.01" />
+            </svg>
+          </button>
           <button class="activity-btn" data-panel="info" title="About & Shortcuts">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
               <circle cx="12" cy="12" r="9" />
@@ -85,19 +107,26 @@
         <!-- Explorer Panel -->
         <section id="panel-explorer" class="side-panel">
           <div class="panel-header">
-            <span>WORKSPACE</span>
+            <span id="explorer-title">LOCAL WORKSPACE</span>
             <div class="panel-actions">
-              <button id="btn-new-file" class="mini-icon-btn" title="New File" aria-label="New File">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
-                  <path d="M12 5v14M5 12h14" />
+              <button id="btn-new-file" class="mini-icon-btn" title="New File">+</button>
+              <button id="btn-new-folder" class="mini-icon-btn hidden" title="New Folder">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+                  <path d="M12 11v4M10 13h4" />
                 </svg>
               </button>
-              <button id="btn-import-file" class="mini-icon-btn" title="Open File from Device" aria-label="Open File from Device">
+              <button id="btn-refresh-tree" class="mini-icon-btn hidden" title="Refresh Files">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8m0-5v5h-5" />
+                </svg>
+              </button>
+              <button id="btn-import-file" class="mini-icon-btn" title="Open File from Device">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                   <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
                 </svg>
               </button>
-              <button id="btn-export-file" class="mini-icon-btn" title="Export / Save As" aria-label="Export File">
+              <button id="btn-export-file" class="mini-icon-btn" title="Export / Save As">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                   <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
                 </svg>
@@ -110,12 +139,54 @@
 
         <!-- Search Panel -->
         <section id="panel-search" class="side-panel hidden">
-          <div class="panel-header"><span>SEARCH</span></div>
+          <div class="panel-header"><span id="search-title">SEARCH</span></div>
           <div class="search-box">
-            <input id="search-input" type="text" placeholder="Search in all files..." autocomplete="off" spellcheck="false" />
+            <input id="search-input" type="text" placeholder="Search across workspace..." autocomplete="off" spellcheck="false" />
           </div>
           <div id="search-results" class="search-results">
-            <p class="muted-hint">Type at least 2 characters to search across your workspace.</p>
+            <p class="muted-hint">Type at least 2 characters to search.</p>
+          </div>
+        </section>
+
+        <!-- Git Source Control Panel -->
+        <section id="panel-git" class="side-panel hidden">
+          <div class="panel-header">
+            <span>SOURCE CONTROL</span>
+            <div class="panel-actions">
+              <button id="btn-git-refresh" class="mini-icon-btn" title="Refresh Git">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8m0-5v5h-5" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div id="git-body" class="git-body">
+            <p class="muted-hint">Connect to your Linux server to use Git status, diffs, commits, push &amp; pull.</p>
+          </div>
+        </section>
+
+        <!-- Remote Server Panel -->
+        <section id="panel-remote" class="side-panel hidden">
+          <div class="panel-header"><span>REMOTE LINUX SERVER</span></div>
+          <div class="remote-panel">
+            <label class="field-label">Server URL
+              <input id="remote-url-input" class="field-input" type="url" placeholder="http://YOUR_SERVER_IP:7432" autocomplete="off" spellcheck="false" />
+            </label>
+            <label class="field-label">Auth Token
+              <input id="remote-token-input" class="field-input" type="password" placeholder="Paste token from codetab-agent" autocomplete="off" />
+            </label>
+            <div class="remote-btn-row">
+              <button id="btn-remote-connect" class="pill-btn primary flex-1">Connect</button>
+              <button id="btn-remote-disconnect" class="pill-btn hidden">Disconnect</button>
+            </div>
+            <div id="remote-status-card" class="status-card hidden"></div>
+            <div class="setup-box">
+              <div class="info-label">1-Command Linux Setup</div>
+              <p class="muted-hint" style="padding:0 0 6px;">Run on your Vultr / Ubuntu server:</p>
+              <code id="install-cmd-text" class="cmd-snippet">curl -fsSL https://raw.githubusercontent.com/chiranjibd47/codetab-tablet-editor/main/server-agent/install.sh | bash</code>
+              <button id="btn-copy-install" class="pill-btn" style="width:100%;margin-top:6px;">Copy Setup Command</button>
+            </div>
+            <p class="muted-hint" style="padding:2px 0;">Use HTTPS/WSS (via Caddy/Nginx) for encrypted traffic over public Wi-Fi.</p>
           </div>
         </section>
 
@@ -123,31 +194,30 @@
         <section id="panel-info" class="side-panel hidden">
           <div class="panel-header"><span>ABOUT</span></div>
           <div class="info-content">
-            <h4>CodeTab</h4>
-            <p>Powered offline by <strong>Microsoft Monaco Editor</strong> (the exact editor engine inside VS Code, pulled from <code>microsoft/monaco-editor</code>).</p>
+            <h4>CodeTab v2.0.0</h4>
+            <p>Offline <strong>Microsoft Monaco Editor 0.58</strong> + <strong>xterm.js 6.0</strong> + native <strong>Go Remote Agent</strong> for full Node.js, npm, Python, Git, and bash coding on your Android tablet.</p>
             <div class="info-block">
-              <div class="info-label">Tablet Touch Tips</div>
+              <div class="info-label">Modes</div>
               <ul>
-                <li>Use the key strip above your keyboard for symbols &amp; cursor arrows without losing focus.</li>
-                <li>Tap <strong>Run</strong> to preview HTML/CSS/JS live or run JavaScript with captured console logs.</li>
-                <li>Tap the folder icon to open real files from your tablet storage (Android SAF).</li>
+                <li><strong>LOCAL:</strong> Edit offline with Monaco + built-in HTML/CSS/JS preview.</li>
+                <li><strong>REMOTE:</strong> Connect to your Linux VPS for real filesystem, bash PTY terminal, Git, ripgrep search, and live port preview inside CodeTab.</li>
               </ul>
             </div>
             <div class="info-block">
               <div class="info-label">Keyboard Shortcuts</div>
               <ul>
-                <li><kbd>Ctrl+S</kbd> Save file</li>
+                <li><kbd>Ctrl+S</kbd> Save file (to disk or VPS)</li>
+                <li><kbd>Ctrl+`</kbd> Toggle terminal</li>
                 <li><kbd>Ctrl+P</kbd> Quick open</li>
                 <li><kbd>Ctrl+Shift+P</kbd> Command palette</li>
-                <li><kbd>Ctrl+B</kbd> Toggle explorer</li>
-                <li><kbd>Ctrl+F</kbd> Find in file</li>
+                <li><kbd>Ctrl+B</kbd> Toggle sidebar</li>
               </ul>
             </div>
           </div>
         </section>
       </aside>
 
-      <!-- Editor + Optional Preview Split -->
+      <!-- Main Column: Tabs + Split(Editor/Preview) + Terminal + KeyStrip -->
       <main class="main-area">
         <div id="tabs-bar" class="tabs-bar" role="tablist"></div>
 
@@ -161,11 +231,16 @@
             </div>
           </div>
 
+          <!-- Preview / Console Pane -->
           <div id="preview-pane" class="preview-pane hidden">
             <div class="preview-header">
               <div class="preview-tabs">
-                <button id="tab-preview-view" class="preview-tab active">Live Preview</button>
+                <button id="tab-preview-view" class="preview-tab active">Preview</button>
                 <button id="tab-console-view" class="preview-tab">Console <span id="console-badge" class="console-badge hidden">0</span></button>
+              </div>
+              <div id="port-bar" class="port-bar hidden">
+                <input id="preview-port-input" type="number" min="1" max="65535" value="3000" placeholder="Port" />
+                <button id="btn-open-port" class="mini-pill-btn">Go</button>
               </div>
               <div class="preview-actions">
                 <button id="btn-refresh-preview" class="mini-icon-btn" title="Refresh Preview">
@@ -180,13 +255,30 @@
                 </button>
               </div>
             </div>
-            <iframe id="preview-iframe" class="preview-iframe" sandbox="allow-scripts allow-modals"></iframe>
+            <iframe id="preview-iframe" class="preview-iframe" sandbox="allow-scripts allow-modals allow-forms allow-same-origin"></iframe>
             <div id="console-output" class="console-output hidden"></div>
           </div>
         </div>
 
-        <!-- Tablet Coding Key Strip (stays above soft keyboard without stealing focus!) -->
-        <div id="key-strip" class="key-strip" aria-label="Coding shortcut keys">
+        <!-- Integrated Bottom Terminal Drawer (xterm.js connected to VPS PTY) -->
+        <section id="terminal-panel" class="terminal-panel hidden">
+          <div class="terminal-header">
+            <div class="terminal-title">
+              <span id="term-status-dot" class="dot offline"></span>
+              <span id="term-status-label">TERMINAL · Disconnected</span>
+            </div>
+            <div class="terminal-actions">
+              <button id="btn-term-size" class="mini-pill-btn" title="Resize Terminal">Tall</button>
+              <button id="btn-term-reconnect" class="mini-pill-btn" title="Reconnect Shell">Connect</button>
+              <button id="btn-term-clear" class="mini-pill-btn" title="Clear">Clear</button>
+              <button id="btn-term-close" class="mini-icon-btn" title="Close Terminal">&times;</button>
+            </div>
+          </div>
+          <div id="xterm-container" class="xterm-container"></div>
+        </section>
+
+        <!-- Context-Aware Tablet Key Strip -->
+        <div id="key-strip-editor" class="key-strip" aria-label="Coding shortcut keys">
           <button class="key-btn key-fn" data-action="save">SAVE</button>
           <button class="key-btn key-fn" data-action="undo">↶</button>
           <button class="key-btn key-fn" data-action="redo">↷</button>
@@ -221,24 +313,46 @@
           <button class="key-btn key-fn" data-action="comment">//</button>
           <button class="key-btn key-fn" data-action="esc">ESC</button>
         </div>
+
+        <div id="key-strip-terminal" class="key-strip hidden" aria-label="Terminal shortcut keys">
+          <button class="key-btn key-fn" data-term-send="\u0003">^C</button>
+          <button class="key-btn key-fn" data-term-send="\u0004">^D</button>
+          <button class="key-btn key-fn" data-term-send="\u001a">^Z</button>
+          <button class="key-btn key-fn" data-term-send="\u000c">^L</button>
+          <button class="key-btn key-fn" data-term-send="\t">TAB</button>
+          <button class="key-btn key-fn" data-term-send="\u001b">ESC</button>
+          <button class="key-btn key-fn" data-term-send="\u001b[D">←</button>
+          <button class="key-btn key-fn" data-term-send="\u001b[B">↓</button>
+          <button class="key-btn key-fn" data-term-send="\u001b[A">↑</button>
+          <button class="key-btn key-fn" data-term-send="\u001b[C">→</button>
+          <button class="key-btn" data-term-send="-">-</button>
+          <button class="key-btn" data-term-send="/">/</button>
+          <button class="key-btn" data-term-send="~">~</button>
+          <button class="key-btn" data-term-send="|">|</button>
+          <button class="key-btn" data-term-send="&&">&amp;&amp;</button>
+          <button class="key-btn" data-term-send="$">$</button>
+          <button class="key-btn key-fn" data-term-send="ls -la\r">ls</button>
+          <button class="key-btn key-fn" data-term-send="git status\r">git</button>
+          <button class="key-btn key-fn" data-term-send="clear\r">clr</button>
+        </div>
       </main>
     </div>
 
     <!-- Bottom Status Bar -->
     <footer class="statusbar">
       <div class="status-left">
-        <span id="status-storage" class="status-item">Offline Ready</span>
+        <button id="status-remote" class="status-item status-btn" title="Remote Server">Local Mode</button>
         <span id="status-save" class="status-item">Saved</span>
       </div>
       <div class="status-right">
         <span id="status-pos" class="status-item">Ln 1, Col 1</span>
-        <button id="status-lang" class="status-item status-btn" title="Change Language">Plain Text</button>
+        <button id="status-lang" class="status-item status-btn" title="Change Language">html</button>
         <button id="status-theme" class="status-item status-btn" title="Toggle Theme">Dark+</button>
       </div>
     </footer>
   </div>
 
-  <!-- Modal / Overlay for Quick Open, Command Palette, New File, Settings, Language -->
+  <!-- Modal -->
   <div id="modal-overlay" class="modal-overlay hidden">
     <div class="modal-card" role="dialog" aria-modal="true">
       <div class="modal-header">
@@ -249,10 +363,11 @@
     </div>
   </div>
 
-  <!-- Toast Notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <!-- Load Official Microsoft Monaco AMD Loader (Bundled Offline) -->
+  <!-- Load xterm.js BEFORE Monaco's AMD loader so globals register cleanly -->
+  <script src="./vendor/xterm/xterm.js"></script>
+  <script src="./vendor/xterm/addon-fit.js"></script>
   <script src="./vs/loader.js"></script>
   <script src="./app.js"></script>
 </body>

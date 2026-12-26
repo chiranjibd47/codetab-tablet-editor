@@ -21,7 +21,7 @@ public class CodeTabApp extends Application {
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
             try {
                 StringWriter sw = new StringWriter();
-                sw.write("CodeTab v1.0.2 Uncaught Crash\n");
+                sw.write("CodeTab v2.0.0 Uncaught Crash\n");
                 sw.write("Thread: " + (thread != null ? thread.getName() : "unknown") + "\n\n");
                 throwable.printStackTrace(new PrintWriter(sw));
                 String text = sw.toString();

@@ -11,7 +11,7 @@ SDK="/opt/android-sdk"
 BUILD_TOOLS="$SDK/build-tools/35.0.0"
 PLATFORM="$SDK/platforms/android-34/android.jar"
 
-VERSION_NAME="1.0.2"
+VERSION_NAME="2.0.0"
 OUT_APK="$ROOT_DIR/CodeTab-v${VERSION_NAME}-tablet.apk"
 
 rm -rf "$BUILD_DIR"
